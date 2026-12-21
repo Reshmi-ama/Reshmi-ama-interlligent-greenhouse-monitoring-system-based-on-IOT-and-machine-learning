@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Part 2 · Week 1 — Illumination-Aware Vision Pipeline | IGMS FYP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="css/bootstrap.min.css" rel="stylesheet">
+<style>
+:root{--primary:#2d7a4f;--secondary:#8bc34a;--accent:#00bcd4;--dark:#0f1f14;--light:#f0f7f2;--text-muted:#6c8f76}
+*{box-sizing:border-box}
+body{font-family:'Inter',sans-serif;color:#222;background:#f8f9fa}
+h1,h2,h3,h4,h5{font-family:'Playfair Display',serif}
+.top-bar{background:var(--dark);padding:14px 0;position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.top-bar a{color:rgba(255,255,255,.7);text-decoration:none;font-size:.85rem}
+.top-bar a:hover{color:var(--secondary)}
+.top-bar .brand{color:var(--secondary);font-weight:700;font-size:.95rem}
+.week-hero{background:linear-gradient(135deg,#0f1f14 0%,#1a3d27 100%);padding:60px 0 50px;color:#fff;position:relative;overflow:hidden}
+.week-hero::after{content:'';position:absolute;right:-80px;top:-80px;width:380px;height:380px;border-radius:50%;background:rgba(0,188,212,.06)}
+.phase-label{display:inline-block;background:rgba(139,195,74,.2);border:1px solid var(--secondary);color:var(--secondary);padding:4px 16px;border-radius:20px;font-size:.75rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:16px}
+.week-hero h1{font-size:clamp(1.8rem,4vw,2.8rem);margin-bottom:14px;line-height:1.2;position:relative;z-index:1}
+.week-hero p{color:rgba(255,255,255,.75);font-size:1rem;max-width:680px;margin-bottom:24px;position:relative;z-index:1}
+.status-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(139,195,74,.15);border:1px solid var(--secondary);color:var(--secondary);padding:8px 18px;border-radius:8px;font-size:.85rem;font-weight:600}
+.meta-chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.meta-chip{background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);padding:6px 14px;border-radius:6px;font-size:.78rem;display:flex;align-items:center;gap:6px}
+.meta-chip i{color:var(--secondary)}
+.content-wrap{padding:50px 0 80px}
+.main-card{background:#fff;border-radius:12px;padding:32px;box-shadow:0 4px 20px rgba(0,0,0,.07);margin-bottom:24px}
+.section-title{font-family:'Inter',sans-serif;font-weight:700;font-size:1.05rem;color:var(--primary);margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.section-title::after{content:'';flex:1;height:1px;background:var(--light);margin-left:10px}
+
+.banner{background:linear-gradient(135deg,#1a5235,#2d7a4f);border-radius:12px;padding:24px 28px;color:#fff;margin-bottom:24px;display:flex;align-items:center;gap:18px}
+.banner .b-icon{font-size:2.6rem;flex-shrink:0}
+.banner h5{font-family:'Inter',sans-serif;font-weight:700;color:var(--secondary);font-size:.85rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+.banner p{margin:0;font-size:.88rem;color:rgba(255,255,255,.92);line-height:1.6}
+
+.why-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.why-grid{grid-template-columns:1fr}}
+.why{background:var(--light);border-left:4px solid var(--primary);border-radius:0 8px 8px 0;padding:14px 18px}
+.why h6{font-family:'Inter',sans-serif;font-weight:700;font-size:.85rem;color:var(--primary);margin-bottom:4px}
+.why p{font-size:.82rem;color:#444;margin:0;line-height:1.55}
+
+/* TABLES */
+.cmp{width:100%;border-collapse:collapse;font-size:.84rem}
+.cmp th{background:var(--primary);color:#fff;padding:10px 14px;text-align:left;font-weight:600}
+.cmp td{padding:11px 14px;border-bottom:1px solid #f0f0f0;vertical-align:top;line-height:1.5}
+.cmp tr:hover td{background:var(--light)}
+.cmp td:first-child{font-weight:700;color:var(--dark);white-space:nowrap}
+.old{color:#a04040}.new{color:#1e6b43;font-weight:600}
+.scroll{overflow-x:auto}
+.pill{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.7rem;font-weight:700}
+.p-dark{background:#eceae6;color:#555}.p-blue{background:#eaf2ff;color:#1a5276}.p-white{background:#eafaf1;color:#1e8449}
+
+/* FLOWCHART */
+.flow{background:#fcfdfc;border:1px solid #e3ebe6;border-radius:12px;padding:26px 18px}
+.fb{border:1.5px solid #cfd6d2;background:#f4f3ef;border-radius:8px;padding:10px 12px;text-align:center;font-size:.8rem}
+.fb b{display:block;color:var(--dark);font-size:.82rem}
+.fb small{color:#6a736e;font-size:.72rem}
+.fb.blue{background:#eaf2ff;border-color:#85c1e9}.fb.blue b{color:#1a5276}
+.fb.green{background:#eafaf1;border-color:#82e0aa}.fb.green b{color:#1e8449}
+.fb.merge{background:#f4f3ef}
+.fb.tele{background:#eeeafc;border-color:#b5a8ec}.fb.tele b{color:#4b3bb0}
+.fb.skip{background:#f0efec;border-style:dashed}
+.arr{text-align:center;color:#8aa095;line-height:1;font-size:1.1rem;padding:6px 0}
+.top-flow{max-width:340px;margin:0 auto}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:4px}
+.cols>div{display:flex;flex-direction:column}
+.merge-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.merge-row .mid{grid-column:2 / 4}
+.dash-note{font-size:.7rem;color:#8a8f8c;text-align:center;margin-top:8px;font-style:italic}
+@media(max-width:700px){.cols,.merge-row{grid-template-columns:1fr}.merge-row .mid{grid-column:1}}
+
+/* STAGE RULE */
+.rule{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+@media(max-width:560px){.rule{grid-template-columns:1fr}}
+.rule div{border-radius:10px;padding:16px 18px;border:2px solid}
+.rule .pin{border-color:#f39c12;background:#fffbf0}.rule .fru{border-color:#2980b9;background:#f0f7ff}
+.rule h6{font-family:'Inter',sans-serif;font-weight:700;font-size:.9rem;margin-bottom:4px}
+.rule .pin h6{color:#b7770d}.rule .fru h6{color:#1a5276}
+.rule p{margin:0;font-size:.8rem;color:#555}
+
+/* CODE */
+.code-block{background:#1e1e2e;border-radius:10px;overflow:hidden;border:1px solid #333}
+.code-header{background:#2a2a3e;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #333}
+.code-header .t{color:var(--secondary);font-size:.78rem;font-weight:700}
+.code-header .l{color:#888;font-size:.72rem}
+.dots{display:flex;gap:5px}.dots span{width:10px;height:10px;border-radius:50%}
+.dots .r{background:#ff5f57}.dots .y{background:#ffbd2e}.dots .g{background:#28c941}
+pre{margin:0;padding:18px 16px;overflow-x:auto;font-family:'Courier New',monospace;font-size:.76rem;line-height:1.6;color:#cdd6f4}
+.kw{color:#cba6f7}.fn{color:#89b4fa}.num{color:#fab387}.cm{color:#6c7086;font-style:italic}.str{color:#a6e3a1}
+
+/* SIDEBAR */
+.sidebar-card{background:#fff;border-radius:12px;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,.07);margin-bottom:20px}
+.sidebar-title{font-family:'Inter',sans-serif;font-weight:700;font-size:.88rem;color:var(--dark);margin-bottom:16px;text-transform:uppercase;letter-spacing:1px}
+.info-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #f5f5f5;font-size:.82rem}
+.info-row:last-child{border-bottom:none}
+.info-row span:first-child{color:var(--text-muted)}
+.info-row span:last-child{font-weight:600;color:var(--dark);font-size:.8rem;text-align:right}
+.week-nav{display:flex;gap:6px;flex-wrap:wrap}
+.week-btn{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700;text-decoration:none;border:2px solid transparent}
+.week-btn.done{background:var(--primary);color:#fff}.week-btn.upcoming{background:#f0f0f0;color:#aaa}
+.week-btn.active-week{border-color:var(--dark)!important;box-shadow:0 0 0 2px var(--secondary)}
+.nav-footer{background:#fff;border-radius:12px;padding:20px 24px;box-shadow:0 4px 20px rgba(0,0,0,.07);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.nav-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:8px;font-size:.85rem;font-weight:600;text-decoration:none}
+.nav-btn.prev{background:var(--light);color:var(--primary)}.nav-btn.next{background:var(--primary);color:#fff}
+</style>
+</head>
+<body>
+
+<div class="top-bar"><div class="container d-flex justify-content-between align-items-center">
+  <a href="index.html" class="brand">🌿 IGMS · IoT &amp; ML</a>
+  <div class="d-flex gap-3">
+    <a href="index.html#part2"><i class="fas fa-list me-1"></i>Part 2 Timeline</a>
+    <a href="index.html#timeline"><i class="fas fa-clock-rotate-left me-1"></i>Part 1</a>
+    <a href="index.html#team"><i class="fas fa-users me-1"></i>Team</a>
+  </div>
+</div></div>
+
+<div class="week-hero"><div class="container">
+  <span class="phase-label">Undergraduate Project · Part 2</span>
+  <h1>Week 1: Illumination-Aware Vision Pipeline</h1>
+  <p>Restructured the oyster mushroom image analysis at Narammala from a single YOLOv8 model into a lightweight OpenCV pipeline that separates blue-LED, ambient and dark frames and measures cap size directly in millimetres.</p>
+  <div class="status-badge"><i class="fas fa-check-circle"></i> Completed</div>
+  <div class="meta-chips">
+    <span class="meta-chip"><i class="fas fa-clock"></i> Part 2 · Week 1 of 14</span>
+    <span class="meta-chip"><i class="fas fa-eye"></i> Computer Vision</span>
+    <span class="meta-chip"><i class="fas fa-map-marker-alt"></i> Narammala</span>
+    <span class="meta-chip"><i class="fas fa-university"></i> EEE · University of Peradeniya</span>
+  </div>
+</div></div>
+
+<div class="content-wrap"><div class="container"><div class="row g-4">
+<div class="col-lg-8">
+
+  <div class="banner">
+    <div class="b-icon">🔬</div>
+    <div>
+      <h5>Pivot: Classification → Physical Measurement</h5>
+      <p>Instead of predicting a growth-stage label, the new pipeline outputs calibrated cap diameter <strong>D</strong>, projected area <strong>A</strong> and continuous growth rate <strong>dD/dt</strong>, so blue-LED stimulation can be compared against ambient growth.</p>
+    </div>
+  </div>
+
+  <div class="main-card">
+    <p class="section-title"><i class="fas fa-question-circle"></i> Why We Moved Away from YOLOv8</p>
+    <div class="why-grid">
+      <div class="why"><h6>🎨 Cross-lighting errors</h6><p>The confusion matrix showed mistakes caused by colour shifts between white daylight and blue LED frames, even for the same growth stage.</p></div>
+      <div class="why"><h6>🧻 Background false positives</h6><p>Bag wrinkles, plastic glare, cotton plugs and rear-rack bags added noise to a small dataset (~750 images).</p></div>
+      <div class="why"><h6>📏 Labels, not measurements</h6><p>Polygon segmentation gives classes (open bag, pinning, fruiting), not the continuous growth rate dD/dt.</p></div>
+      <div class="why"><h6>⚡ Light and explainable</h6><p>Deterministic OpenCV needs no GPU or retraining, and every frame gives inspectable masks and ROI overlays.</p></div>
+    </div>
+  </div>
+
+  <div class="main-card">
+    <p class="section-title"><i class="fas fa-table"></i> Previous vs New Approach</p>
+    <div class="scroll"><table class="cmp">
+      <thead><tr><th>Criterion</th><th>Previous: YOLOv8 Segmentation</th><th>New: Dual-Regime Differencing &amp; Masking</th></tr></thead>
+      <tbody>
+        <tr><td>Core mechanism</td><td class="old">Supervised CNN learning discrete classes (open bag, pinning, fruiting)</td><td class="new">Timestamp &amp; luminance routing, blue-frame differencing, Otsu adaptive masking</td></tr>
+        <tr><td>Lighting handling</td><td class="old">Single RGB model, sensitive to blue vs white shifts</td><td class="new">Dark frames skipped; separate blue-LED and white-ambient branches</td></tr>
+        <tr><td>Primary output</td><td class="old">Class labels + confidence scores</td><td class="new">Diameter D, area A and growth velocity dD/dt</td></tr>
+        <tr><td>Data dependency</td><td class="old">Manual polygon annotation and retraining</td><td class="new">No training labels; tunable thresholds and bag scale k<sub>bag</sub></td></tr>
+        <tr><td>Explainability</td><td class="old">Black-box, judged afterwards by confusion matrix</td><td class="new">Inspectable masks, difference maps and per-bag ROI overlays</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="main-card">
+    <p class="section-title"><i class="fas fa-diagram-project"></i> New System Architecture</p>
+    <div class="flow">
+      <div class="top-flow">
+        <div class="fb"><b>30-minute time-lapse stream</b><small>Raw frames + timestamps</small></div>
+        <div class="arr">↓</div>
+        <div class="fb"><b>Illumination demultiplexer</b><small>Timestamp + mean luminance (Y)</small></div>
+      </div>
+      <div class="arr">↓</div>
+      <div class="cols">
+        <div>
+          <div class="fb skip"><b>Dark frames</b><small>Y below dark threshold</small></div>
+          <div class="arr">↓</div>
+          <div class="fb skip"><b>Frame skipped</b><small>Timestamp logged</small></div>
+        </div>
+        <div>
+          <div class="fb blue"><b>Blue light pool</b><small>12-hour LED cycle</small></div>
+          <div class="arr">↓</div>
+          <div class="fb blue"><b>8-ROI bag crops</b><small>One crop per bag</small></div>
+          <div class="arr">↓</div>
+          <div class="fb blue"><b>Blue differencing</b><small>|I<sub>t</sub> − I<sub>t−30min</sub>|</small></div>
+        </div>
+        <div>
+          <div class="fb green"><b>White light pool</b><small>Ambient daylight</small></div>
+          <div class="arr">↓</div>
+          <div class="fb green"><b>8-ROI bag crops</b><small>One crop per bag</small></div>
+          <div class="arr">↓</div>
+          <div class="fb green"><b>Adaptive masking</b><small>Single frame, Otsu</small></div>
+        </div>
+      </div>
+      <div class="arr">↓</div>
+      <div class="merge-row">
+        <div></div>
+        <div class="mid fb merge"><b>Min. enclosing circle + metric scale</b><small>D = 2·r<sub>px</sub>·k<sub>bag</sub> &nbsp;|&nbsp; A = A<sub>px</sub>·k<sub>bag</sub>²</small></div>
+      </div>
+      <div class="arr">↓</div>
+      <div class="fb tele" style="max-width:420px;margin:0 auto"><b>Telemetry and comparison</b><small>Growth rate dD/dt (mm/hour) · LED acceleration vs ambient</small></div>
+      <div class="dash-note">Dark-frame timestamps are still logged so the time series stays continuous.</div>
+    </div>
+  </div>
+
+  <div class="main-card">
+    <p class="section-title"><i class="fas fa-lightbulb"></i> Lighting Regimes</p>
+    <div class="scroll"><table class="cmp">
+      <thead><tr><th>Regime</th><th>Original design</th><th>Final rule in code</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill p-dark">Dark</span></td><td>Mean gray Y &lt; 20</td><td>Mean brightness &lt; <b>65</b> (checked after blue)</td></tr>
+        <tr><td><span class="pill p-blue">Blue (LED on)</span></td><td>B / (R+G+B) &gt; 0.6</td><td>B / max(R, G) ≥ <b>1.35</b> and mean B &gt; <b>35</b> (checked first)</td></tr>
+        <tr><td><span class="pill p-white">White (ambient)</span></td><td>B ratio &lt; 0.6 and Y &gt; 20</td><td>Everything else</td></tr>
+      </tbody>
+    </table></div>
+    <div class="rule">
+      <div class="pin"><h6>🟡 Pinning</h6><p>Growth &lt; 5 mm/day. Pinheads emerging from the cotton plug or bag collar, measured as the widest cluster or tip.</p></div>
+      <div class="fru"><h6>🔵 Mature / Harvestable</h6><p>Growth &gt; 5 mm/day. Fully expanded caps ready for yield extraction.</p></div>
+    </div>
+  </div>
+
+  <div class="main-card">
+    <p class="section-title"><i class="fas fa-code"></i> Code: Sorting Images by Lighting</p>
+    <p style="font-size:.85rem;color:#555;margin-bottom:14px">Run in Google Colab. Each image from the Pi camera is copied into a <b>blue</b>, <b>dark</b> or <b>white</b> folder.</p>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="dots"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+        <span class="t">sort_by_lighting.py</span><span class="l">Python · OpenCV · Colab</span>
+      </div>
+<pre><span class="kw">from</span> google.colab <span class="kw">import</span> drive
+drive.mount(<span class="str">&#x27;/content/drive&#x27;</span>)
+
+<span class="kw">import</span> os
+<span class="kw">import</span> glob
+<span class="kw">import</span> shutil
+<span class="kw">import</span> cv2
+
+<span class="cm"># =============== SETTINGS ===============</span>
+SOURCE_FOLDER = <span class="str">&quot;/content/drive/MyDrive/PIcam&quot;</span>  <span class="cm"># Adjust if raw images sit in a subfolder</span>
+OUTPUT_FOLDER = <span class="str">&quot;/content/drive/MyDrive/PIcam/Sorted_Images&quot;</span>  <span class="cm"># Creates blue, dark, white subfolders</span>
+DARK_THRESHOLD = <span class="num">65.0</span>  <span class="cm"># Tuned up from 20.0 to catch dark frames misclassified as white</span>
+BLUE_RATIO_THRESHOLD = <span class="num">1.35</span>  <span class="cm"># mean_b / max(mean_r, mean_g, 1.0) &gt;= 1.35</span>
+BLUE_MIN_INTENSITY = <span class="num">35.0</span>  <span class="cm"># mean_b &gt; 35.0</span>
+IMG_EXTENSIONS = (<span class="str">&quot;.jpg&quot;</span>, <span class="str">&quot;.jpeg&quot;</span>, <span class="str">&quot;.png&quot;</span>)
+<span class="cm"># ========================================</span>
+
+<span class="kw">def</span> <span class="fn">classify_mushroom_lighting</span>(img_path,
+                               dark_threshold=DARK_THRESHOLD,
+                               blue_ratio_threshold=BLUE_RATIO_THRESHOLD,
+                               blue_min_intensity=BLUE_MIN_INTENSITY):
+    img = cv2.imread(img_path)
+    <span class="kw">if</span> img <span class="kw">is</span> <span class="kw">None</span>:
+        <span class="kw">return</span> <span class="kw">None</span>
+
+    <span class="cm"># OpenCV reads images in BGR order</span>
+    mean_b, mean_g, mean_r = cv2.mean(img)[:<span class="num">3</span>]
+    mean_brightness = (mean_b + mean_g + mean_r) / <span class="num">3.0</span>
+    blue_ratio = mean_b / max(mean_r, mean_g, <span class="num">1.0</span>)
+
+    <span class="cm"># Check blue LED first so dim blue frames are not pushed into &#x27;dark&#x27; under 65.0</span>
+    <span class="kw">if</span> blue_ratio &gt;= blue_ratio_threshold <span class="kw">and</span> mean_b &gt; blue_min_intensity:
+        <span class="kw">return</span> <span class="str">&quot;blue&quot;</span>
+    <span class="kw">elif</span> mean_brightness &lt; dark_threshold:
+        <span class="kw">return</span> <span class="str">&quot;dark&quot;</span>
+    <span class="kw">else</span>:
+        <span class="kw">return</span> <span class="str">&quot;white&quot;</span>
+
+<span class="cm"># Create destination folders</span>
+categories = [<span class="str">&quot;blue&quot;</span>, <span class="str">&quot;dark&quot;</span>, <span class="str">&quot;white&quot;</span>]
+<span class="kw">for</span> cat <span class="kw">in</span> categories:
+    os.makedirs(os.path.join(OUTPUT_FOLDER, cat), exist_ok=<span class="kw">True</span>)
+
+<span class="cm"># Collect image files from SOURCE_FOLDER</span>
+all_files = glob.glob(os.path.join(SOURCE_FOLDER, <span class="str">&quot;*&quot;</span>))
+image_paths = [
+    p <span class="kw">for</span> p <span class="kw">in</span> all_files
+    <span class="kw">if</span> os.path.isfile(p) <span class="kw">and</span> os.path.splitext(p)[<span class="num">1</span>].lower() <span class="kw">in</span> IMG_EXTENSIONS
+]
+
+counts = {cat: <span class="num">0</span> <span class="kw">for</span> cat <span class="kw">in</span> categories}
+skipped = <span class="num">0</span>
+
+<span class="kw">for</span> img_path <span class="kw">in</span> image_paths:
+    label = classify_mushroom_lighting(img_path)
+    <span class="kw">if</span> label <span class="kw">is</span> <span class="kw">None</span>:
+        skipped += <span class="num">1</span>
+        print(<span class="str">f&quot;Skipped unreadable file: {img_path}&quot;</span>)
+        <span class="kw">continue</span>
+    dest_path = os.path.join(OUTPUT_FOLDER, label, os.path.basename(img_path))
+    shutil.copy2(img_path, dest_path)
+    counts[label] += <span class="num">1</span>
+
+print(<span class="str">f&quot;Done! Sorted {sum(counts.values())} images into {OUTPUT_FOLDER}&quot;</span>)
+print(<span class="str">f&quot;Counts -&gt; blue: {counts[&#x27;blue&#x27;]}, dark: {counts[&#x27;dark&#x27;]}, white: {counts[&#x27;white&#x27;]}, skipped: {skipped}&quot;</span>)
+</pre>
+    </div>
+  </div>
+
+  <div class="nav-footer">
+    <a href="index.html#part2" class="nav-btn prev"><i class="fas fa-arrow-left"></i> Part 2 Timeline</a>
+    <span style="font-size:.82rem;color:#aaa">Part 2 · Week 1 of 14</span>
+    <a href="index.html" class="nav-btn next">Back to Home <i class="fas fa-arrow-right"></i></a>
+  </div>
+
+</div>
+
+<div class="col-lg-4">
+  <div class="sidebar-card">
+    <p class="sidebar-title">Week Info</p>
+    <div class="info-row"><span>Project</span><span>Part 2</span></div>
+    <div class="info-row"><span>Week</span><span>1 of 14</span></div>
+    <div class="info-row"><span>Status</span><span style="color:var(--primary)">✓ Completed</span></div>
+    <div class="info-row"><span>Site</span><span>Narammala</span></div>
+    <div class="info-row"><span>Species</span><span>Pleurotus ostreatus</span></div>
+    <div class="info-row"><span>Capture</span><span>Every 30 min</span></div>
+    <div class="info-row"><span>Old dataset</span><span>~750 images</span></div>
+    <div class="info-row"><span>Method</span><span>OpenCV</span></div>
+  </div>
+
+  <div class="sidebar-card">
+    <p class="sidebar-title">Key Outputs</p>
+    <div class="info-row"><span>Diameter</span><span>D (mm)</span></div>
+    <div class="info-row"><span>Area</span><span>A (mm²)</span></div>
+    <div class="info-row"><span>Growth rate</span><span>dD/dt</span></div>
+    <div class="info-row"><span>Comparison</span><span>LED vs ambient</span></div>
+  </div>
+
+  <div class="sidebar-card">
+    <p class="sidebar-title">Part 2 · Jump to Week</p>
+    <div class="week-nav"><a href="part2_week1.html" class="week-btn done active-week" title="Part 2 · Week 1">1</a><span class="week-btn upcoming" title="Week 2">2</span><span class="week-btn upcoming" title="Week 3">3</span><span class="week-btn upcoming" title="Week 4">4</span><span class="week-btn upcoming" title="Week 5">5</span><span class="week-btn upcoming" title="Week 6">6</span><span class="week-btn upcoming" title="Week 7">7</span><span class="week-btn upcoming" title="Week 8">8</span><span class="week-btn upcoming" title="Week 9">9</span><span class="week-btn upcoming" title="Week 10">10</span><span class="week-btn upcoming" title="Week 11">11</span><span class="week-btn upcoming" title="Week 12">12</span><span class="week-btn upcoming" title="Week 13">13</span><span class="week-btn upcoming" title="Week 14">14</span></div>
+    <p style="font-size:.72rem;color:#aaa;margin-top:12px;margin-bottom:0">🟢 Completed &nbsp; ⬜ Upcoming</p>
+  </div>
+
+  <div class="sidebar-card">
+    <p class="sidebar-title">Team</p>
+    <div class="info-row"><span>DELAI A.M.R.A.N.</span><span style="color:var(--primary)">E/21/081</span></div>
+    <div class="info-row"><span>DISANAYAKE A.M.R.M.</span><span style="color:var(--primary)">E/21/103</span></div>
+    <div class="info-row"><span>LAKSHANI M.B.N.W.</span><span style="color:var(--primary)">E/21/234</span></div>
+    <div class="info-row"><span>Supervisor</span><span style="color:var(--primary)">Himal A. Suraweera</span></div>
+  </div>
+
+  <div class="sidebar-card" style="background:var(--dark);color:#fff">
+    <p class="sidebar-title" style="color:var(--secondary)">Project</p>
+    <p style="font-size:.82rem;color:rgba(255,255,255,.7);margin-bottom:10px">Intelligent Greenhouse Monitoring System Based on IoT and Machine Learning</p>
+    <p style="font-size:.78rem;color:rgba(255,255,255,.5);margin:0">EEE · University of Peradeniya · 2025–2026</p>
+  </div>
+</div>
+</div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
